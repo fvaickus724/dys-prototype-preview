@@ -1,0 +1,2533 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Red Bull Dance Your Style — Mobile Web Voting</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== RESET & TOKENS ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --rb-red: #DB0A40;
+  --rb-red-light: #FF1654;
+  --rb-blue: #223971;
+  --rb-blue-light: #3A5FCF;
+  --rb-yellow: #FFCC00;
+  --rb-teal: #004C6C;
+  --bg-dark: #0A0A0F;
+  --bg-surface: #141420;
+  --bg-card: #1C1C2E;
+  --text-primary: #FFFFFF;
+  --text-secondary: rgba(255,255,255,0.6);
+  --text-tertiary: rgba(255,255,255,0.3);
+  --glow-red: 0 0 40px rgba(219,10,64,0.4);
+  --glow-blue: 0 0 40px rgba(34,57,113,0.5);
+  --glow-yellow: 0 0 30px rgba(255,204,0,0.3);
+  --font-display: 'Bebas Neue', 'Arial Black', sans-serif;
+  --font-body: 'Inter', -apple-system, sans-serif;
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+}
+
+html, body {
+  font-family: var(--font-body);
+  background: #000;
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ===== PHONE FRAME ===== */
+.phone-frame {
+  width: 390px;
+  height: 844px;
+  background: var(--bg-dark);
+  border-radius: 48px;
+  border: 3px solid #2A2A3A;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 0 60px rgba(0,0,0,0.8), inset 0 0 1px rgba(255,255,255,0.05);
+}
+
+.phone-frame::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 126px; height: 34px;
+  background: #000;
+  border-radius: 0 0 20px 20px;
+  z-index: 100;
+}
+
+/* ===== STATUS BAR ===== */
+.status-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 28px 0;
+  font-size: 14px;
+  font-weight: 600;
+  position: relative;
+  z-index: 99;
+  height: 50px;
+}
+
+.status-bar .time { font-weight: 700; }
+.status-bar .icons { display: flex; gap: 5px; font-size: 12px; }
+
+/* ===== SCREEN SYSTEM ===== */
+.screen {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  display: none;
+  flex-direction: column;
+  opacity: 0;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  transform: translateX(20px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.screen.active {
+  display: flex;
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.screen::-webkit-scrollbar { display: none; }
+
+/* ===== PARTICLES ===== */
+.particles {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.particle {
+  position: absolute;
+  width: 3px; height: 3px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 50%;
+  animation: floatUp linear infinite;
+}
+
+@keyframes floatUp {
+  0% { transform: translateY(100vh) scale(0); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(-20px) scale(1); opacity: 0; }
+}
+
+/* ===== BUTTONS ===== */
+.btn-primary {
+  width: 100%;
+  padding: 18px;
+  border: none;
+  border-radius: var(--radius-xl);
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 2px;
+  color: white;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.15s;
+}
+
+.btn-primary:active { transform: scale(0.97); }
+
+.btn-gradient {
+  background: linear-gradient(135deg, var(--rb-red), var(--rb-blue), var(--rb-red));
+  background-size: 200% 200%;
+  animation: shimmer 3s ease infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.2);
+  color: var(--text-secondary);
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  font-family: var(--font-body);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* ===== LANDING SCREEN ===== */
+#screen-landing {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 40px 30px;
+  background: var(--bg-dark);
+}
+
+.landing-logo {
+  font-family: var(--font-display);
+  font-size: 52px;
+  line-height: 1;
+  letter-spacing: 4px;
+  margin-bottom: 8px;
+}
+
+.landing-logo .word-your { color: var(--rb-yellow); }
+
+.landing-subtitle {
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 6px;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.rb-logo-text {
+  font-family: var(--font-display);
+  font-size: 14px;
+  letter-spacing: 4px;
+  color: var(--rb-yellow);
+  opacity: 0.7;
+  margin-bottom: 40px;
+}
+
+.event-info {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  margin-bottom: 50px;
+  letter-spacing: 1px;
+}
+
+.how-it-works {
+  color: var(--text-tertiary);
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+  margin-top: 16px;
+  background: none;
+  border: none;
+}
+
+/* ===== ONBOARDING ===== */
+#screen-onboarding {
+  background: var(--bg-dark);
+  justify-content: center;
+  align-items: center;
+  padding: 60px 30px 40px;
+}
+
+.onboarding-slides { width: 100%; text-align: center; }
+
+.onboarding-slide {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+}
+
+.onboarding-slide.active { display: flex; }
+
+.onboarding-icon {
+  width: 80px; height: 80px;
+  background: var(--bg-card);
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  margin-bottom: 32px;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+
+.onboarding-title {
+  font-family: var(--font-display);
+  font-size: 32px;
+  letter-spacing: 2px;
+  margin-bottom: 16px;
+}
+
+.onboarding-text {
+  font-size: 15px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  max-width: 300px;
+}
+
+.dots {
+  display: flex;
+  gap: 8px;
+  margin: 40px 0 32px;
+}
+
+.dot {
+  width: 8px; height: 8px;
+  border-radius: 4px;
+  background: var(--text-tertiary);
+  transition: all 0.3s;
+}
+
+.dot.active {
+  width: 24px;
+  background: var(--rb-yellow);
+}
+
+/* ===== SETUP / NICKNAME ===== */
+#screen-setup {
+  background: var(--bg-dark);
+  justify-content: center;
+  padding: 60px 30px 40px;
+}
+
+.setup-title {
+  font-family: var(--font-display);
+  font-size: 36px;
+  letter-spacing: 2px;
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+.input-group {
+  margin-bottom: 20px;
+}
+
+.input-group label {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.input-group input, .input-group select {
+  width: 100%;
+  padding: 16px 20px;
+  background: var(--bg-card);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius-md);
+  color: white;
+  font-family: var(--font-body);
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.input-group input:focus, .input-group select:focus {
+  border-color: var(--rb-yellow);
+}
+
+.input-group select { appearance: none; cursor: pointer; }
+.input-group select option { background: var(--bg-dark); }
+
+.avatar-preview {
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--rb-red), var(--rb-blue));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 24px;
+  margin: 0 auto 30px;
+}
+
+.skip-link {
+  display: block;
+  text-align: center;
+  margin-top: 16px;
+  color: var(--text-tertiary);
+  font-size: 13px;
+  cursor: pointer;
+  background: none;
+  border: none;
+  font-family: var(--font-body);
+}
+
+/* ===== EVENT HUB ===== */
+#screen-hub {
+  background: var(--bg-dark);
+  padding: 0 0 80px;
+}
+
+.hub-header {
+  padding: 54px 20px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.live-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rb-red-light);
+  letter-spacing: 1px;
+}
+
+.live-dot {
+  width: 8px; height: 8px;
+  background: var(--rb-red-light);
+  border-radius: 50%;
+  animation: pulse 1.5s ease infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.3); }
+}
+
+.viewer-count {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.hub-event-title {
+  padding: 0 20px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  letter-spacing: 2px;
+  margin-bottom: 4px;
+}
+
+.hub-event-subtitle {
+  padding: 0 20px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 20px;
+}
+
+/* Battle Card */
+.battle-card {
+  margin: 0 20px 20px;
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  border: 1px solid rgba(255,255,255,0.05);
+  position: relative;
+  overflow: hidden;
+}
+
+.battle-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--rb-red), var(--rb-blue));
+}
+
+.battle-label {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--rb-yellow);
+  text-transform: uppercase;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.versus-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dancer-info {
+  flex: 1;
+  text-align: center;
+}
+
+.dancer-avatar {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  margin: 0 auto 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: white;
+}
+
+.dancer-avatar.red { background: var(--rb-red); box-shadow: var(--glow-red); }
+.dancer-avatar.blue { background: var(--rb-blue); box-shadow: var(--glow-blue); }
+
+.dancer-name {
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+
+.dancer-style {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+}
+
+.vs-badge {
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.battle-status {
+  text-align: center;
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--rb-yellow);
+  font-weight: 600;
+}
+
+/* Stats Row */
+.stats-row {
+  display: flex;
+  gap: 12px;
+  padding: 0 20px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  flex: 1;
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 16px 12px;
+  text-align: center;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+
+.stat-value {
+  font-family: var(--font-display);
+  font-size: 28px;
+  color: var(--rb-yellow);
+}
+
+.stat-label {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+/* Ticker */
+.ticker-container {
+  margin: 0 20px 20px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  padding: 12px 0;
+}
+
+.ticker-label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  padding: 0 16px;
+  margin-bottom: 8px;
+}
+
+.ticker-track {
+  display: flex;
+  gap: 24px;
+  animation: tickerScroll 20s linear infinite;
+  white-space: nowrap;
+  padding: 0 16px;
+}
+
+.ticker-item {
+  font-size: 12px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.ticker-item .city { color: var(--rb-yellow); }
+
+@keyframes tickerScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+/* Simulate Button */
+.sim-button {
+  margin: 0 20px;
+  padding: 14px;
+  background: linear-gradient(135deg, var(--rb-red), var(--rb-blue));
+  border: none;
+  border-radius: var(--radius-lg);
+  color: white;
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 2px;
+  cursor: pointer;
+  width: calc(100% - 40px);
+  transition: transform 0.15s;
+}
+
+.sim-button:active { transform: scale(0.97); }
+
+/* ===== PERFORMANCE SCREEN ===== */
+#screen-performance {
+  background: var(--bg-dark);
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.perf-vs-header {
+  display: flex;
+  width: 100%;
+}
+
+.perf-side {
+  flex: 1;
+  padding: 56px 16px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.perf-side.red { background: linear-gradient(180deg, rgba(219,10,64,0.3), transparent); }
+.perf-side.blue { background: linear-gradient(180deg, rgba(34,57,113,0.4), transparent); }
+
+.perf-dancer-name {
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: 1px;
+}
+
+.perf-team-label {
+  font-size: 11px;
+  letter-spacing: 3px;
+  opacity: 0.6;
+  margin-top: 4px;
+}
+
+.perf-round {
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 3px;
+  color: var(--text-tertiary);
+  margin-top: 30px;
+}
+
+.now-performing {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--rb-yellow);
+  font-weight: 600;
+  animation: pulse 1.5s ease infinite;
+}
+
+/* Energy Rings */
+.energy-rings {
+  position: relative;
+  width: 200px; height: 200px;
+  margin: 40px auto;
+}
+
+.energy-ring {
+  position: absolute;
+  top: 50%; left: 50%;
+  border-radius: 50%;
+  border: 2px solid;
+  transform: translate(-50%, -50%);
+  animation: ringPulse 2s ease-in-out infinite;
+}
+
+.energy-ring:nth-child(1) { width: 60px; height: 60px; border-color: var(--rb-red); animation-delay: 0s; }
+.energy-ring:nth-child(2) { width: 100px; height: 100px; border-color: var(--rb-blue); animation-delay: 0.3s; }
+.energy-ring:nth-child(3) { width: 140px; height: 140px; border-color: var(--rb-red); animation-delay: 0.6s; opacity: 0.6; }
+.energy-ring:nth-child(4) { width: 180px; height: 180px; border-color: var(--rb-blue); animation-delay: 0.9s; opacity: 0.3; }
+
+@keyframes ringPulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.3; }
+  50% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+}
+
+.vote-opens-soon {
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: 3px;
+  color: var(--text-secondary);
+  animation: pulse 2s ease infinite;
+  margin-top: auto;
+  margin-bottom: 60px;
+}
+
+.perf-advance-btn {
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 24px;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: var(--radius-lg);
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  font-family: var(--font-body);
+  z-index: 10;
+}
+
+/* ===== VOTE SCREEN ===== */
+#screen-vote {
+  background: var(--bg-dark);
+  transition: background 0.5s ease;
+  overflow: hidden;
+}
+
+#screen-vote.glow-red {
+  background: radial-gradient(ellipse at center, rgba(219,10,64,0.25) 0%, var(--bg-dark) 70%);
+}
+
+#screen-vote.glow-blue {
+  background: radial-gradient(ellipse at center, rgba(34,57,113,0.35) 0%, var(--bg-dark) 70%);
+}
+
+.vote-timer-area {
+  padding: 56px 0 12px;
+  text-align: center;
+  position: relative;
+  z-index: 2;
+}
+
+.vote-now-label {
+  font-family: var(--font-display);
+  font-size: 14px;
+  letter-spacing: 4px;
+  color: var(--rb-yellow);
+  margin-bottom: 8px;
+}
+
+.timer-ring-container {
+  position: relative;
+  width: 100px; height: 100px;
+  margin: 0 auto;
+}
+
+.timer-ring-container svg {
+  width: 100px; height: 100px;
+  transform: rotate(-90deg);
+}
+
+.timer-bg {
+  fill: none;
+  stroke: var(--bg-card);
+  stroke-width: 4;
+}
+
+.timer-progress {
+  fill: none;
+  stroke: var(--rb-yellow);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 251.2;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1s linear, stroke 0.3s;
+}
+
+.timer-progress.urgent {
+  stroke: var(--rb-red-light);
+  animation: timerFlash 0.5s ease infinite;
+}
+
+@keyframes timerFlash {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.timer-number {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-display);
+  font-size: 40px;
+  letter-spacing: 2px;
+}
+
+/* Vote Buttons */
+.vote-buttons {
+  display: flex;
+  flex: 1;
+  position: relative;
+  z-index: 2;
+  gap: 4px;
+  padding: 12px 12px;
+}
+
+.vote-btn {
+  flex: 1;
+  border: none;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s, opacity 0.3s, box-shadow 0.3s;
+  min-height: 300px;
+}
+
+.vote-btn.red-btn {
+  background: linear-gradient(180deg, var(--rb-red) 0%, #8B0625 100%);
+}
+
+.vote-btn.blue-btn {
+  background: linear-gradient(180deg, var(--rb-blue-light) 0%, #0F1A3A 100%);
+}
+
+.vote-btn:active { transform: scale(0.97); }
+
+.vote-btn.selected {
+  box-shadow: 0 0 40px rgba(255,255,255,0.2);
+  transform: scale(1.02);
+}
+
+.vote-btn.dimmed {
+  opacity: 0.4;
+  transform: scale(0.97);
+}
+
+.vote-btn .team-label {
+  font-family: var(--font-display);
+  font-size: 48px;
+  letter-spacing: 6px;
+  opacity: 0.3;
+  position: absolute;
+  top: 20px;
+}
+
+.vote-btn .vote-dancer-name {
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+
+.vote-btn .vote-dancer-style {
+  font-size: 12px;
+  color: rgba(255,255,255,0.6);
+}
+
+.vote-btn .tap-label {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: rgba(255,255,255,0.4);
+  margin-top: 16px;
+  text-transform: uppercase;
+}
+
+.vs-divider {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  width: 44px; height: 44px;
+  background: var(--bg-dark);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 16px;
+  color: var(--text-tertiary);
+  border: 2px solid rgba(255,255,255,0.1);
+}
+
+/* Vote Ripple */
+.vote-ripple {
+  position: absolute;
+  border-radius: 50%;
+  transform: scale(0);
+  animation: rippleOut 0.6s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes rippleOut {
+  0% { transform: scale(0); opacity: 0.5; }
+  100% { transform: scale(4); opacity: 0; }
+}
+
+/* Vote Footer */
+.vote-footer {
+  padding: 12px 20px 30px;
+  position: relative;
+  z-index: 2;
+}
+
+.vote-bar-container {
+  margin-bottom: 8px;
+}
+
+.vote-bar-labels {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-size: 18px;
+  margin-bottom: 6px;
+}
+
+.vote-bar-labels .red-pct { color: var(--rb-red-light); }
+.vote-bar-labels .blue-pct { color: var(--rb-blue-light); }
+
+.vote-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--rb-blue);
+  overflow: hidden;
+  position: relative;
+}
+
+.vote-bar-fill {
+  height: 100%;
+  background: var(--rb-red-light);
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+.vote-count {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  margin-top: 4px;
+}
+
+.your-vote-indicator {
+  text-align: center;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: color 0.3s;
+}
+
+.your-vote-indicator.voted-red { color: var(--rb-red-light); }
+.your-vote-indicator.voted-blue { color: var(--rb-blue-light); }
+
+/* ===== RESULTS SCREEN ===== */
+#screen-results {
+  background: var(--bg-dark);
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px 30px;
+}
+
+.counting-text {
+  font-family: var(--font-display);
+  font-size: 24px;
+  letter-spacing: 4px;
+  animation: pulse 1s ease infinite;
+}
+
+.result-card {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  animation: slideUp 0.5s ease-out;
+}
+
+@keyframes slideUp {
+  0% { transform: translateY(60px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+.result-winner-label {
+  font-size: 12px;
+  letter-spacing: 3px;
+  color: var(--rb-yellow);
+  margin-bottom: 8px;
+}
+
+.result-winner-name {
+  font-family: var(--font-display);
+  font-size: 44px;
+  letter-spacing: 2px;
+  margin-bottom: 4px;
+}
+
+.result-advances {
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 4px;
+  color: var(--rb-yellow);
+  margin-bottom: 30px;
+}
+
+.result-bar-container {
+  width: 100%;
+  margin-bottom: 24px;
+}
+
+.result-bar-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.result-bar-header .name {
+  font-family: var(--font-display);
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+
+.result-bar-header .pct {
+  font-family: var(--font-display);
+  font-size: 14px;
+}
+
+.result-bar {
+  height: 8px;
+  background: var(--bg-card);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.result-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 1s ease-out;
+  width: 0%;
+}
+
+.result-your-pick {
+  font-size: 16px;
+  font-weight: 600;
+  margin-top: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pick-correct { color: #22C55E; }
+.pick-wrong { color: var(--rb-red-light); }
+
+.streak-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255,204,0,0.15);
+  color: var(--rb-yellow);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 1px;
+  margin-top: 16px;
+  animation: bounceIn 0.5s ease;
+}
+
+@keyframes bounceIn {
+  0% { transform: scale(0); }
+  60% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+.result-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 32px;
+  width: 100%;
+}
+
+.result-actions button {
+  flex: 1;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  border: none;
+  color: white;
+  transition: transform 0.15s;
+}
+
+.result-actions button:active { transform: scale(0.97); }
+.result-actions .btn-view-bracket { background: var(--bg-card); border: 1px solid rgba(255,255,255,0.1); }
+.result-actions .btn-next-battle { background: linear-gradient(135deg, var(--rb-red), var(--rb-blue)); }
+
+/* Tie Overlay */
+.tie-overlay {
+  display: none;
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 50;
+  background: var(--bg-dark);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  animation: tieFlash 1s ease infinite;
+}
+
+@keyframes tieFlash {
+  0%, 100% { background: linear-gradient(135deg, rgba(219,10,64,0.2), var(--bg-dark)); }
+  50% { background: linear-gradient(135deg, var(--bg-dark), rgba(34,57,113,0.2)); }
+}
+
+.tie-title {
+  font-family: var(--font-display);
+  font-size: 56px;
+  letter-spacing: 4px;
+  color: var(--rb-yellow);
+}
+
+.tie-subtitle {
+  font-size: 15px;
+  color: var(--text-secondary);
+  margin-top: 12px;
+  max-width: 260px;
+  line-height: 1.5;
+}
+
+/* ===== BRACKET SCREEN ===== */
+#screen-bracket {
+  background: var(--bg-dark);
+  padding: 54px 0 80px;
+}
+
+.bracket-header {
+  padding: 0 20px 16px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  letter-spacing: 2px;
+}
+
+.bracket-scroll {
+  overflow-x: auto;
+  padding: 0 20px 20px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.bracket-grid {
+  display: flex;
+  gap: 20px;
+  min-width: 800px;
+}
+
+.bracket-round {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 170px;
+}
+
+.bracket-round-label {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: var(--text-tertiary);
+  margin-bottom: 4px;
+  text-align: center;
+}
+
+.bracket-matchup {
+  background: var(--bg-card);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+
+.bracket-matchup.active-match {
+  border-color: var(--rb-yellow);
+  box-shadow: 0 0 20px rgba(255,204,0,0.15);
+}
+
+.bracket-fighter {
+  display: flex;
+  align-items: center;
+  padding: 10px 12px;
+  gap: 8px;
+  font-size: 13px;
+  transition: opacity 0.3s;
+}
+
+.bracket-fighter + .bracket-fighter {
+  border-top: 1px solid rgba(255,255,255,0.05);
+}
+
+.bracket-color-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.bracket-color-dot.red { background: var(--rb-red); }
+.bracket-color-dot.blue { background: var(--rb-blue); }
+
+.bracket-fighter.winner {
+  font-weight: 600;
+}
+
+.bracket-fighter.loser {
+  opacity: 0.35;
+  text-decoration: line-through;
+}
+
+.bracket-fighter.tbd {
+  color: var(--text-tertiary);
+  font-style: italic;
+}
+
+/* ===== PROFILE SCREEN ===== */
+#screen-profile {
+  background: var(--bg-dark);
+  padding: 54px 20px 80px;
+}
+
+.profile-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 30px;
+}
+
+.profile-avatar {
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--rb-red), var(--rb-blue));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 28px;
+  margin-bottom: 12px;
+}
+
+.profile-name {
+  font-family: var(--font-display);
+  font-size: 24px;
+  letter-spacing: 1px;
+}
+
+.profile-city {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  margin-top: 4px;
+}
+
+.profile-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.profile-stat-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 20px 16px;
+  text-align: center;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+
+.profile-stat-value {
+  font-family: var(--font-display);
+  font-size: 32px;
+  color: var(--rb-yellow);
+}
+
+.profile-stat-label {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+.share-stats-btn {
+  width: 100%;
+  padding: 16px;
+  background: var(--bg-card);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: var(--radius-lg);
+  color: white;
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.share-stats-btn:active { transform: scale(0.97); }
+
+.city-teaser {
+  margin-top: 20px;
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  text-align: center;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+
+.city-teaser-title {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.city-teaser-stat {
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--rb-yellow);
+}
+
+.city-teaser-subtitle {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+/* ===== COMMUNITY PULSE SCREEN ===== */
+#screen-community {
+  background: var(--bg-dark);
+  padding: 54px 20px 80px;
+}
+
+.community-title {
+  font-family: var(--font-display);
+  font-size: 28px;
+  letter-spacing: 2px;
+  margin-bottom: 20px;
+}
+
+.world-map-container {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  margin-bottom: 20px;
+  border: 1px solid rgba(255,255,255,0.05);
+  position: relative;
+  height: 200px;
+  overflow: hidden;
+}
+
+.map-placeholder {
+  width: 100%; height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.map-dot {
+  position: absolute;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  animation: mapPulse 2s ease infinite;
+}
+
+@keyframes mapPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 10px currentColor; }
+  50% { transform: scale(1.3); box-shadow: 0 0 20px currentColor; }
+}
+
+.your-city-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  margin-bottom: 16px;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+
+.your-city-label {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.your-city-name {
+  font-family: var(--font-display);
+  font-size: 22px;
+  margin-bottom: 12px;
+}
+
+.city-vote-bar {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+}
+
+.city-vote-bar .bar {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--rb-blue);
+}
+
+.city-vote-bar .bar-fill {
+  height: 100%;
+  background: var(--rb-red-light);
+  border-radius: 4px;
+}
+
+.top-cities {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+
+.top-cities-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+}
+
+.city-row {
+  display: flex;
+  align-items: center;
+  padding: 8px 0;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.city-row + .city-row {
+  border-top: 1px solid rgba(255,255,255,0.05);
+}
+
+.city-rank {
+  font-family: var(--font-display);
+  font-size: 16px;
+  color: var(--text-tertiary);
+  width: 24px;
+}
+
+.city-name { flex: 1; }
+.city-voters {
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+
+/* ===== SUMMARY SCREEN ===== */
+#screen-summary {
+  background: var(--bg-dark);
+  align-items: center;
+  padding: 54px 30px 80px;
+  text-align: center;
+}
+
+.summary-wrap {
+  font-family: var(--font-display);
+  font-size: 44px;
+  letter-spacing: 3px;
+  margin-bottom: 30px;
+  color: var(--rb-yellow);
+}
+
+.champion-card {
+  background: linear-gradient(135deg, rgba(255,204,0,0.15), rgba(255,204,0,0.05));
+  border: 1px solid rgba(255,204,0,0.3);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  width: 100%;
+  margin-bottom: 24px;
+}
+
+.champion-label {
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--rb-yellow);
+  margin-bottom: 8px;
+}
+
+.champion-name {
+  font-family: var(--font-display);
+  font-size: 36px;
+  letter-spacing: 2px;
+  color: var(--rb-yellow);
+}
+
+.champion-country {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.summary-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 24px;
+}
+
+.summary-highlight {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  width: 100%;
+  margin-bottom: 24px;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+
+.summary-highlight-title {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.summary-highlight-text {
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.summary-share-btn {
+  width: 100%;
+  padding: 18px;
+  background: linear-gradient(135deg, var(--rb-red), var(--rb-blue));
+  border: none;
+  border-radius: var(--radius-xl);
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: 2px;
+  color: white;
+  cursor: pointer;
+  margin-bottom: 16px;
+}
+
+.summary-footer {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  margin-top: 12px;
+}
+
+.summary-rb-logo {
+  font-family: var(--font-display);
+  font-size: 14px;
+  letter-spacing: 3px;
+  color: var(--rb-yellow);
+  opacity: 0.5;
+  margin-top: 8px;
+}
+
+/* ===== BOTTOM NAV ===== */
+.bottom-nav {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 72px;
+  background: rgba(10,10,15,0.9);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  z-index: 90;
+  border-top: 1px solid rgba(255,255,255,0.05);
+  padding-bottom: 8px;
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  background: none;
+  border: none;
+  color: var(--text-tertiary);
+  transition: color 0.2s;
+  font-family: var(--font-body);
+}
+
+.nav-item.active { color: var(--rb-yellow); }
+
+.nav-icon {
+  font-size: 20px;
+  width: 24px; height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-label {
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+/* ===== CONFETTI ===== */
+.confetti-container {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none;
+  z-index: 100;
+  overflow: hidden;
+}
+
+.confetti-piece {
+  position: absolute;
+  width: 8px; height: 8px;
+  top: -10px;
+  animation: confettiFall linear forwards;
+}
+
+@keyframes confettiFall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(900px) rotate(720deg); opacity: 0; }
+}
+
+/* ===== GET READY OVERLAY ===== */
+.get-ready-overlay {
+  display: none;
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(10,10,15,0.95);
+  z-index: 80;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+
+.get-ready-text {
+  font-family: var(--font-display);
+  font-size: 44px;
+  letter-spacing: 4px;
+  color: var(--rb-yellow);
+  animation: readyPulse 1s ease infinite;
+}
+
+.get-ready-countdown {
+  font-family: var(--font-display);
+  font-size: 80px;
+  color: white;
+  margin-top: 12px;
+}
+
+@keyframes readyPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.05); opacity: 0.7; }
+}
+
+/* ===== SCREEN SHAKE ===== */
+@keyframes screenShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.shake { animation: screenShake 0.3s ease; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 420px) {
+  .phone-frame {
+    width: 100vw;
+    height: 100vh;
+    border-radius: 0;
+    border: none;
+  }
+  .phone-frame::before { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="phone-frame" id="phoneFrame">
+  <!-- Status Bar -->
+  <div class="status-bar" id="statusBar">
+    <span class="time">9:41</span>
+    <span class="icons">5G &nbsp; 100%</span>
+  </div>
+
+  <!-- ===== SCREEN 1: LANDING ===== -->
+  <div id="screen-landing" class="screen active">
+    <div class="particles" id="particles"></div>
+    <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:2; padding: 0 30px;">
+      <div class="rb-logo-text">RED BULL</div>
+      <div class="landing-logo">
+        DANCE<br><span class="word-your">YOUR</span><br>STYLE
+      </div>
+      <div class="landing-subtitle">WORLD FINAL 2026</div>
+      <div class="event-info">MUMBAI, INDIA &bull; DECEMBER 14</div>
+      <button class="btn-primary btn-gradient" onclick="showScreen('screen-onboarding')">
+        JOIN THE VOTE
+      </button>
+      <button class="how-it-works" onclick="showScreen('screen-onboarding')">How it works</button>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN 2: ONBOARDING ===== -->
+  <div id="screen-onboarding" class="screen">
+    <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding: 60px 30px 40px;">
+      <div class="onboarding-slides">
+        <!-- Slide 1 -->
+        <div class="onboarding-slide active" data-slide="0">
+          <div class="onboarding-icon">&#128242;</div>
+          <div class="onboarding-title">YOUR VOTE.<br>THEIR STAGE.</div>
+          <div class="onboarding-text">Watch the livestream on any platform. When it's time to vote, pick RED or BLUE to decide who advances. Your vote counts alongside the live crowd.</div>
+        </div>
+        <!-- Slide 2 -->
+        <div class="onboarding-slide" data-slide="1">
+          <div class="onboarding-icon">&#127919;</div>
+          <div class="onboarding-title">FEEL THE CROWD</div>
+          <div class="onboarding-text">Your phone glows the color of your vote — just like the LED wristbands in the venue. You're part of the audience, wherever you are.</div>
+        </div>
+        <!-- Slide 3 -->
+        <div class="onboarding-slide" data-slide="2">
+          <div class="onboarding-icon">&#128293;</div>
+          <div class="onboarding-title">BUILD YOUR STREAK</div>
+          <div class="onboarding-text">Predict the winner of each battle. Build a streak, climb the leaderboard, and earn bragging rights against fans worldwide.</div>
+        </div>
+      </div>
+      <div class="dots">
+        <div class="dot active" data-dot="0"></div>
+        <div class="dot" data-dot="1"></div>
+        <div class="dot" data-dot="2"></div>
+      </div>
+      <button class="btn-primary btn-gradient" id="onboardingBtn" onclick="advanceOnboarding()">
+        NEXT
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN 3: SETUP ===== -->
+  <div id="screen-setup" class="screen">
+    <div style="flex:1; display:flex; flex-direction:column; justify-content:center; padding: 60px 30px 40px;">
+      <div class="avatar-preview" id="avatarPreview">FL</div>
+      <div class="setup-title">WHO ARE YOU?</div>
+      <div class="input-group">
+        <label>NICKNAME</label>
+        <input type="text" id="nicknameInput" placeholder="FlowRider" maxlength="16" value="FlowRider" oninput="updateAvatar()">
+      </div>
+      <div class="input-group">
+        <label>CITY</label>
+        <select id="citySelect">
+          <option>London, UK</option>
+          <option>New York, USA</option>
+          <option>Paris, France</option>
+          <option>Tokyo, Japan</option>
+          <option>Mumbai, India</option>
+          <option>Sao Paulo, Brazil</option>
+          <option>Lagos, Nigeria</option>
+          <option>Berlin, Germany</option>
+        </select>
+      </div>
+      <div style="height: 20px;"></div>
+      <button class="btn-primary btn-gradient" onclick="enterArena()">ENTER THE ARENA</button>
+      <button class="skip-link" onclick="enterArena()">Skip &mdash; assign me a random name</button>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN 4: EVENT HUB ===== -->
+  <div id="screen-hub" class="screen">
+    <div class="hub-header">
+      <div class="live-badge"><div class="live-dot"></div> LIVE</div>
+      <div class="viewer-count">12.4K watching</div>
+    </div>
+    <div class="hub-event-title">DANCE YOUR STYLE</div>
+    <div class="hub-event-subtitle">World Final 2026 &bull; Mumbai, India</div>
+
+    <div class="battle-card">
+      <div class="battle-label">NEXT BATTLE &mdash; QUARTER FINALS</div>
+      <div class="versus-row">
+        <div class="dancer-info">
+          <div class="dancer-avatar red">KD</div>
+          <div class="dancer-name" style="color: var(--rb-red-light);">KID DAVID</div>
+          <div class="dancer-style">Popping &bull; USA</div>
+        </div>
+        <div class="vs-badge">VS</div>
+        <div class="dancer-info">
+          <div class="dancer-avatar blue">LX</div>
+          <div class="dancer-name" style="color: var(--rb-blue-light);">LOGISTX</div>
+          <div class="dancer-style">Breaking &bull; Canada</div>
+        </div>
+      </div>
+      <div class="battle-status">Battle 5 of 8 &bull; Starting soon...</div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-value">&#128293; 4</div>
+        <div class="stat-label">STREAK</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">4/6</div>
+        <div class="stat-label">CORRECT</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">12%</div>
+        <div class="stat-label">TOP</div>
+      </div>
+    </div>
+
+    <div class="ticker-container">
+      <div class="ticker-label">LIVE VOTES</div>
+      <div class="ticker-track">
+        <div class="ticker-item">Alex from <span class="city">London</span> voted RED</div>
+        <div class="ticker-item">Yuki from <span class="city">Tokyo</span> voted BLUE</div>
+        <div class="ticker-item">Maria from <span class="city">Sao Paulo</span> voted RED</div>
+        <div class="ticker-item">James from <span class="city">NYC</span> voted BLUE</div>
+        <div class="ticker-item">Asha from <span class="city">Mumbai</span> voted RED</div>
+        <div class="ticker-item">Pierre from <span class="city">Paris</span> voted RED</div>
+        <div class="ticker-item">Alex from <span class="city">London</span> voted RED</div>
+        <div class="ticker-item">Yuki from <span class="city">Tokyo</span> voted BLUE</div>
+        <div class="ticker-item">Maria from <span class="city">Sao Paulo</span> voted RED</div>
+        <div class="ticker-item">James from <span class="city">NYC</span> voted BLUE</div>
+      </div>
+    </div>
+
+    <button class="sim-button" onclick="startBattle()">
+      SIMULATE BATTLE START
+    </button>
+
+    <div style="height: 100px;"></div>
+  </div>
+
+  <!-- ===== SCREEN 5: PERFORMANCE ===== -->
+  <div id="screen-performance" class="screen">
+    <div class="perf-vs-header">
+      <div class="perf-side red">
+        <div class="perf-dancer-name" style="color: var(--rb-red-light);">KID DAVID</div>
+        <div class="perf-team-label">RED</div>
+      </div>
+      <div class="perf-side blue">
+        <div class="perf-dancer-name" style="color: var(--rb-blue-light);">LOGISTX</div>
+        <div class="perf-team-label">BLUE</div>
+      </div>
+    </div>
+    <div class="perf-round">ROUND 1 OF 2</div>
+    <div class="now-performing">NOW PERFORMING: KID DAVID</div>
+    <div class="energy-rings">
+      <div class="energy-ring"></div>
+      <div class="energy-ring"></div>
+      <div class="energy-ring"></div>
+      <div class="energy-ring"></div>
+    </div>
+    <div class="vote-opens-soon">VOTING OPENS SOON</div>
+    <button class="perf-advance-btn" onclick="showGetReady()">Advance to Voting &rarr;</button>
+  </div>
+
+  <!-- ===== SCREEN 6: ACTIVE VOTE ===== -->
+  <div id="screen-vote" class="screen">
+    <div class="vote-timer-area">
+      <div class="vote-now-label">VOTE NOW</div>
+      <div class="timer-ring-container">
+        <svg viewBox="0 0 80 80">
+          <circle class="timer-bg" cx="40" cy="40" r="36"/>
+          <circle class="timer-progress" id="timerProgress" cx="40" cy="40" r="36"/>
+        </svg>
+        <div class="timer-number" id="timerNumber">30</div>
+      </div>
+    </div>
+
+    <div class="vote-buttons">
+      <button class="vote-btn red-btn" id="voteRedBtn" onclick="castVote('red', event)">
+        <span class="team-label">RED</span>
+        <span class="vote-dancer-name">KID DAVID</span>
+        <span class="vote-dancer-style">Popping &bull; USA</span>
+        <span class="tap-label">TAP TO VOTE</span>
+      </button>
+      <div class="vs-divider">VS</div>
+      <button class="vote-btn blue-btn" id="voteBlueBtn" onclick="castVote('blue', event)">
+        <span class="team-label">BLUE</span>
+        <span class="vote-dancer-name">LOGISTX</span>
+        <span class="vote-dancer-style">Breaking &bull; Canada</span>
+        <span class="tap-label">TAP TO VOTE</span>
+      </button>
+    </div>
+
+    <div class="vote-footer">
+      <div class="vote-bar-container">
+        <div class="vote-bar-labels">
+          <span class="red-pct" id="redPct">50%</span>
+          <span class="blue-pct" id="bluePct">50%</span>
+        </div>
+        <div class="vote-bar">
+          <div class="vote-bar-fill" id="voteBarFill" style="width: 50%;"></div>
+        </div>
+      </div>
+      <div class="vote-count" id="voteCount">0 votes cast</div>
+      <div class="your-vote-indicator" id="yourVoteIndicator">&mdash;</div>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN 7: RESULTS ===== -->
+  <div id="screen-results" class="screen">
+    <div class="counting-text" id="countingText">COUNTING VOTES...</div>
+    <div class="result-card" id="resultCard">
+      <div class="result-winner-label">WINNER</div>
+      <div class="result-winner-name" id="resultWinnerName" style="color: var(--rb-red-light);">KID DAVID</div>
+      <div class="result-advances">ADVANCES</div>
+
+      <div class="result-bar-container" style="width: 100%;">
+        <div class="result-bar-header">
+          <span class="name" style="color: var(--rb-red-light);">Kid David</span>
+          <span class="pct" style="color: var(--rb-red-light);" id="resultRedPct">62%</span>
+        </div>
+        <div class="result-bar" style="margin-bottom: 12px;">
+          <div class="result-bar-fill" id="resultRedBar" style="background: var(--rb-red-light);"></div>
+        </div>
+        <div class="result-bar-header">
+          <span class="name" style="color: var(--rb-blue-light);">Logistx</span>
+          <span class="pct" style="color: var(--rb-blue-light);" id="resultBluePct">38%</span>
+        </div>
+        <div class="result-bar">
+          <div class="result-bar-fill" id="resultBlueBar" style="background: var(--rb-blue-light);"></div>
+        </div>
+      </div>
+
+      <div class="result-your-pick" id="resultYourPick"></div>
+      <div id="streakArea"></div>
+
+      <div class="result-actions">
+        <button class="btn-view-bracket" onclick="showScreen('screen-bracket')">VIEW BRACKET</button>
+        <button class="btn-next-battle" onclick="showScreen('screen-hub')">NEXT BATTLE</button>
+      </div>
+    </div>
+    <div class="confetti-container" id="confettiContainer"></div>
+
+    <!-- Tie Overlay -->
+    <div class="tie-overlay" id="tieOverlay">
+      <div class="tie-title">TIE!</div>
+      <div style="font-family: var(--font-display); font-size: 22px; letter-spacing: 3px; color: white; margin-top: 8px;">RE-VOTE INCOMING</div>
+      <div class="tie-subtitle">One more round, then you vote again. This one's too close to call.</div>
+      <button class="btn-ghost" style="margin-top: 30px; width: 200px;" onclick="startBattle()">BACK TO BATTLE</button>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN 8: BRACKET ===== -->
+  <div id="screen-bracket" class="screen">
+    <div class="bracket-header">BRACKET</div>
+    <div class="bracket-scroll">
+      <div class="bracket-grid" id="bracketGrid"></div>
+    </div>
+    <div style="height: 80px;"></div>
+  </div>
+
+  <!-- ===== SCREEN 9: PROFILE ===== -->
+  <div id="screen-profile" class="screen">
+    <div class="profile-header">
+      <div class="profile-avatar" id="profileAvatar">FL</div>
+      <div class="profile-name" id="profileName">FLOWRIDER</div>
+      <div class="profile-city" id="profileCity">London, UK</div>
+    </div>
+
+    <div class="profile-stats">
+      <div class="profile-stat-card">
+        <div class="profile-stat-value">6</div>
+        <div class="profile-stat-label">BATTLES VOTED</div>
+      </div>
+      <div class="profile-stat-card">
+        <div class="profile-stat-value">4/6</div>
+        <div class="profile-stat-label">CORRECT PICKS</div>
+      </div>
+      <div class="profile-stat-card">
+        <div class="profile-stat-value">&#128293; 4</div>
+        <div class="profile-stat-label">BEST STREAK</div>
+      </div>
+      <div class="profile-stat-card">
+        <div class="profile-stat-value">Top 12%</div>
+        <div class="profile-stat-label">GLOBAL RANK</div>
+      </div>
+    </div>
+
+    <button class="share-stats-btn" onclick="alert('Share card would be generated here')">
+      SHARE YOUR STATS
+    </button>
+
+    <div class="city-teaser">
+      <div class="city-teaser-title">YOUR CITY</div>
+      <div class="city-teaser-stat">London voters are 58% accurate</div>
+      <div class="city-teaser-subtitle">Are you above average?</div>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN 10: COMMUNITY ===== -->
+  <div id="screen-community" class="screen">
+    <div class="community-title">COMMUNITY PULSE</div>
+    <div class="world-map-container">
+      <div class="map-placeholder">
+        <!-- SVG World Map -->
+        <svg viewBox="0 0 1000 500" style="position:absolute;top:0;left:0;width:100%;height:100%;opacity:0.2;" preserveAspectRatio="xMidYMid meet">
+          <!-- North America -->
+          <path d="M50,120 L80,80 L120,60 L160,55 L200,50 L230,60 L250,80 L260,100 L255,120 L240,140 L250,160 L260,175 L255,190 L240,200 L220,210 L200,205 L180,195 L170,180 L155,170 L140,175 L120,190 L100,200 L80,195 L65,180 L55,160 L45,140 Z" fill="rgba(255,255,255,0.4)" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+          <!-- Central America -->
+          <path d="M170,210 L180,215 L195,230 L200,245 L190,255 L175,250 L165,235 L160,220 Z" fill="rgba(255,255,255,0.4)" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+          <!-- South America -->
+          <path d="M210,260 L230,250 L260,255 L280,270 L295,290 L300,320 L295,350 L285,380 L270,400 L255,415 L240,420 L230,410 L225,390 L220,370 L215,350 L210,330 L205,310 L200,290 L205,270 Z" fill="rgba(255,255,255,0.4)" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+          <!-- Europe -->
+          <path d="M430,60 L450,55 L470,58 L490,65 L510,60 L520,70 L515,85 L505,95 L510,110 L500,120 L485,125 L470,120 L455,125 L440,120 L430,110 L425,95 L420,80 Z" fill="rgba(255,255,255,0.4)" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+          <!-- UK/Ireland -->
+          <path d="M420,65 L430,58 L435,68 L428,75 L418,72 Z" fill="rgba(255,255,255,0.4)" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+          <!-- Scandinavia -->
+          <path d="M475,30 L485,25 L500,30 L505,45 L498,55 L488,50 L478,45 Z" fill="rgba(255,255,255,0.4)" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+          <!-- Africa -->
+          <path d="M440,140 L465,135 L490,140 L510,155 L520,175 L525,200 L530,230 L525,260 L515,290 L500,310 L485,320 L470,315 L455,300 L445,280 L435,255 L430,230 L425,200 L430,175 L435,155 Z" fill="rgba(255,255,255,0.4)" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+          <!-- Middle East -->
+          <path d="M530,110 L560,100 L580,108 L590,120 L585,135 L570,145 L555,148 L540,140 L530,130 Z" fill="rgba(255,255,255,0.4)" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+          <!-- Russia/Central Asia -->
+          <path d="M510,50 L560,35 L620,30 L680,28 L740,35 L790,45 L810,55 L800,70 L770,80 L740,75 L700,78 L660,72 L620,68 L580,70 L550,65 L520,60 Z" fill="rgba(255,255,255,0.4)" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+          <!-- India -->
+          <path d="M620,130 L645,120 L665,125 L675,145 L670,170 L660,190 L645,200 L630,195 L620,180 L615,160 L612,145 Z" fill="rgba(255,255,255,0.4)" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+          <!-- Southeast Asia -->
+          <path d="M690,150 L710,140 L730,145 L740,160 L735,175 L720,180 L705,178 L695,168 Z" fill="rgba(255,255,255,0.4)" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+          <!-- China/East Asia -->
+          <path d="M680,70 L720,65 L760,70 L790,80 L800,100 L790,115 L770,125 L745,130 L720,125 L700,115 L685,100 L678,85 Z" fill="rgba(255,255,255,0.4)" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+          <!-- Japan -->
+          <path d="M820,80 L830,75 L838,82 L835,95 L828,105 L820,100 L815,90 Z" fill="rgba(255,255,255,0.4)" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+          <!-- Indonesia -->
+          <path d="M720,220 L740,215 L760,218 L775,225 L770,235 L750,238 L730,235 Z" fill="rgba(255,255,255,0.4)" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+          <!-- Australia -->
+          <path d="M770,310 L810,295 L850,300 L880,315 L885,340 L875,365 L855,380 L830,385 L800,375 L780,355 L770,335 Z" fill="rgba(255,255,255,0.4)" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+          <!-- Greenland -->
+          <path d="M300,25 L340,15 L370,20 L380,40 L370,55 L345,60 L320,50 L305,40 Z" fill="rgba(255,255,255,0.4)" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+        </svg>
+        <!-- City voting dots -->
+        <div class="map-dot" style="top: 30%; left: 17%; background: var(--rb-red); color: var(--rb-red);" title="New York"></div>
+        <div class="map-dot" style="top: 38%; left: 21%; background: var(--rb-red); color: var(--rb-red); width: 8px; height: 8px;" title="Mexico City"></div>
+        <div class="map-dot" style="top: 58%; left: 25%; background: var(--rb-blue-light); color: var(--rb-blue-light);" title="Sao Paulo"></div>
+        <div class="map-dot" style="top: 26%; left: 43%; background: var(--rb-blue-light); color: var(--rb-blue-light); width: 8px; height: 8px;" title="London"></div>
+        <div class="map-dot" style="top: 28%; left: 48%; background: var(--rb-red); color: var(--rb-red);" title="Paris"></div>
+        <div class="map-dot" style="top: 42%; left: 48%; background: var(--rb-blue-light); color: var(--rb-blue-light);" title="Lagos"></div>
+        <div class="map-dot" style="top: 36%; left: 56%; background: var(--rb-red); color: var(--rb-red); width: 8px; height: 8px;" title="Dubai"></div>
+        <div class="map-dot" style="top: 38%; left: 65%; background: var(--rb-red); color: var(--rb-red);" title="Mumbai"></div>
+        <div class="map-dot" style="top: 28%; left: 82%; background: var(--rb-blue-light); color: var(--rb-blue-light);" title="Tokyo"></div>
+        <div class="map-dot" style="top: 68%; left: 83%; background: var(--rb-red); color: var(--rb-red); width: 8px; height: 8px;" title="Sydney"></div>
+        <div style="position: absolute; bottom: 8px; right: 12px; font-size: 10px; color: var(--text-tertiary);">Live voter map</div>
+      </div>
+    </div>
+
+    <div class="your-city-card">
+      <div class="your-city-label">YOUR CITY</div>
+      <div class="your-city-name">LONDON</div>
+      <div class="city-vote-bar">
+        <span style="color: var(--rb-red-light);">62%</span>
+        <div class="bar"><div class="bar-fill" style="width: 62%;"></div></div>
+        <span style="color: var(--rb-blue-light);">38%</span>
+      </div>
+    </div>
+
+    <div class="top-cities">
+      <div class="top-cities-title">TOP VOTING CITIES</div>
+      <div class="city-row">
+        <span class="city-rank">1</span>
+        <span class="city-name">Mumbai</span>
+        <span class="city-voters">2,847 voters</span>
+      </div>
+      <div class="city-row">
+        <span class="city-rank">2</span>
+        <span class="city-name">New York</span>
+        <span class="city-voters">1,923 voters</span>
+      </div>
+      <div class="city-row">
+        <span class="city-rank">3</span>
+        <span class="city-name">London</span>
+        <span class="city-voters">1,456 voters</span>
+      </div>
+      <div class="city-row">
+        <span class="city-rank">4</span>
+        <span class="city-name">Paris</span>
+        <span class="city-voters">1,102 voters</span>
+      </div>
+      <div class="city-row">
+        <span class="city-rank">5</span>
+        <span class="city-name">Tokyo</span>
+        <span class="city-voters">987 voters</span>
+      </div>
+    </div>
+
+    <div style="height: 80px;"></div>
+  </div>
+
+  <!-- ===== SCREEN 11: SUMMARY ===== -->
+  <div id="screen-summary" class="screen">
+    <div class="summary-wrap">THAT'S A WRAP</div>
+
+    <div class="champion-card">
+      <div class="champion-label">WORLD CHAMPION 2026</div>
+      <div class="champion-name">KID DAVID</div>
+      <div class="champion-country">United States</div>
+    </div>
+
+    <div class="summary-stats">
+      <div class="profile-stat-card">
+        <div class="profile-stat-value">8</div>
+        <div class="profile-stat-label">BATTLES VOTED</div>
+      </div>
+      <div class="profile-stat-card">
+        <div class="profile-stat-value">6/8</div>
+        <div class="profile-stat-label">CORRECT PICKS</div>
+      </div>
+      <div class="profile-stat-card">
+        <div class="profile-stat-value">&#128293; 5</div>
+        <div class="profile-stat-label">BEST STREAK</div>
+      </div>
+      <div class="profile-stat-card">
+        <div class="profile-stat-value">Top 8%</div>
+        <div class="profile-stat-label">FINAL RANK</div>
+      </div>
+    </div>
+
+    <div class="summary-highlight">
+      <div class="summary-highlight-title">YOUR HIGHLIGHT</div>
+      <div class="summary-highlight-text">Battle 6 was the closest of the night at 51% — 49%. Your vote was in the winning majority. It doesn't get tighter than that.</div>
+    </div>
+
+    <button class="summary-share-btn" onclick="alert('Share card would generate here')">SHARE YOUR DYS CARD</button>
+
+    <div class="summary-footer">See you next year</div>
+    <div class="summary-rb-logo">RED BULL</div>
+  </div>
+
+  <!-- ===== GET READY OVERLAY ===== -->
+  <div class="get-ready-overlay" id="getReadyOverlay">
+    <div class="get-ready-text">GET READY</div>
+    <div class="get-ready-countdown" id="getReadyCountdown">3</div>
+  </div>
+
+  <!-- ===== BOTTOM NAV (shows on hub + bracket + profile + community screens) ===== -->
+  <div class="bottom-nav" id="bottomNav" style="display: none;">
+    <button class="nav-item active" onclick="navTo('screen-hub')" data-nav="screen-hub">
+      <span class="nav-icon">&#9876;</span>
+      <span class="nav-label">BATTLE</span>
+    </button>
+    <button class="nav-item" onclick="navTo('screen-bracket')" data-nav="screen-bracket">
+      <span class="nav-icon">&#9698;</span>
+      <span class="nav-label">BRACKET</span>
+    </button>
+    <button class="nav-item" onclick="navTo('screen-community')" data-nav="screen-community">
+      <span class="nav-icon">&#127760;</span>
+      <span class="nav-label">PULSE</span>
+    </button>
+    <button class="nav-item" onclick="navTo('screen-profile')" data-nav="screen-profile">
+      <span class="nav-icon">&#9786;</span>
+      <span class="nav-label">PROFILE</span>
+    </button>
+  </div>
+</div>
+
+<script>
+// ===== APP STATE =====
+const state = {
+  currentScreen: 'screen-landing',
+  onboardingSlide: 0,
+  nickname: 'FlowRider',
+  city: 'London, UK',
+  currentVote: null,
+  timeRemaining: 30,
+  timerInterval: null,
+  voteSimInterval: null,
+  redPct: 50,
+  totalVotes: 0,
+  streak: 4,
+  correctPicks: 4,
+  totalBattles: 6,
+  currentBattle: 5,
+  winner: 'red' // simulated winner
+};
+
+// ===== BRACKET DATA =====
+const bracketData = {
+  'Round of 16': [
+    { red: 'Kid David', blue: 'Waydi', winner: 'red' },
+    { red: 'Diablo', blue: 'Logistx', winner: 'blue' },
+    { red: 'Nelson', blue: 'Shinshan', winner: 'red' },
+    { red: 'Angyil', blue: 'Rubix', winner: 'blue' },
+    { red: 'Iron Mike', blue: 'Jamal', winner: 'red' },
+    { red: 'Boogaloo Kin', blue: 'Kefton', winner: 'blue' },
+    { red: 'Zyko', blue: 'Majid', winner: 'red' },
+    { red: 'Salah', blue: 'U-Key', winner: 'blue' }
+  ],
+  'Quarter Finals': [
+    { red: 'Kid David', blue: 'Logistx', winner: null, active: true },
+    { red: 'Nelson', blue: 'Rubix', winner: null },
+    { red: 'Iron Mike', blue: 'Kefton', winner: null },
+    { red: 'Zyko', blue: 'U-Key', winner: null }
+  ],
+  'Semi Finals': [
+    { red: 'TBD', blue: 'TBD', winner: null },
+    { red: 'TBD', blue: 'TBD', winner: null }
+  ],
+  'FINAL': [
+    { red: 'TBD', blue: 'TBD', winner: null }
+  ]
+};
+
+// ===== NAVIGATION =====
+function showScreen(id) {
+  const current = document.querySelector('.screen.active');
+  if (current) {
+    current.classList.remove('active');
+  }
+
+  const next = document.getElementById(id);
+  if (next) {
+    next.classList.add('active');
+    state.currentScreen = id;
+  }
+
+  // Show/hide bottom nav
+  const navScreens = ['screen-hub', 'screen-bracket', 'screen-profile', 'screen-community'];
+  const nav = document.getElementById('bottomNav');
+  nav.style.display = navScreens.includes(id) ? 'flex' : 'none';
+
+  // Update nav active state
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.classList.toggle('active', item.dataset.nav === id);
+  });
+}
+
+function navTo(id) {
+  showScreen(id);
+}
+
+// ===== ONBOARDING =====
+function advanceOnboarding() {
+  state.onboardingSlide++;
+  if (state.onboardingSlide >= 3) {
+    showScreen('screen-setup');
+    return;
+  }
+
+  document.querySelectorAll('.onboarding-slide').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.dot').forEach(d => d.classList.remove('active'));
+
+  document.querySelector(`.onboarding-slide[data-slide="${state.onboardingSlide}"]`).classList.add('active');
+  document.querySelector(`.dot[data-dot="${state.onboardingSlide}"]`).classList.add('active');
+
+  if (state.onboardingSlide === 2) {
+    document.getElementById('onboardingBtn').textContent = "LET'S GO!";
+  }
+}
+
+// ===== SETUP =====
+function updateAvatar() {
+  const name = document.getElementById('nicknameInput').value || 'FL';
+  const initials = name.substring(0, 2).toUpperCase();
+  document.getElementById('avatarPreview').textContent = initials;
+}
+
+function enterArena() {
+  state.nickname = document.getElementById('nicknameInput').value || 'FlowRider';
+  state.city = document.getElementById('citySelect').value;
+
+  const initials = state.nickname.substring(0, 2).toUpperCase();
+  document.getElementById('profileAvatar').textContent = initials;
+  document.getElementById('profileName').textContent = state.nickname.toUpperCase();
+  document.getElementById('profileCity').textContent = state.city;
+
+  showScreen('screen-hub');
+  renderBracket();
+}
+
+// ===== BATTLE FLOW =====
+function startBattle() {
+  document.getElementById('tieOverlay').style.display = 'none';
+  showScreen('screen-performance');
+}
+
+function showGetReady() {
+  const overlay = document.getElementById('getReadyOverlay');
+  overlay.style.display = 'flex';
+  let count = 3;
+  document.getElementById('getReadyCountdown').textContent = count;
+
+  const interval = setInterval(() => {
+    count--;
+    if (count <= 0) {
+      clearInterval(interval);
+      overlay.style.display = 'none';
+      startVoting();
+    } else {
+      document.getElementById('getReadyCountdown').textContent = count;
+    }
+  }, 1000);
+}
+
+// ===== VOTING =====
+function startVoting() {
+  state.timeRemaining = 30;
+  state.currentVote = null;
+  state.redPct = 50;
+  state.totalVotes = 0;
+
+  const voteScreen = document.getElementById('screen-vote');
+  voteScreen.className = 'screen';
+
+  document.getElementById('voteRedBtn').className = 'vote-btn red-btn';
+  document.getElementById('voteBlueBtn').className = 'vote-btn blue-btn';
+  document.getElementById('timerNumber').textContent = '30';
+  document.getElementById('timerProgress').classList.remove('urgent');
+  document.getElementById('timerProgress').style.strokeDashoffset = '0';
+  document.getElementById('yourVoteIndicator').textContent = '—';
+  document.getElementById('yourVoteIndicator').className = 'your-vote-indicator';
+  updateVoteBar();
+
+  showScreen('screen-vote');
+
+  // Timer countdown
+  if (state.timerInterval) clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(() => {
+    state.timeRemaining--;
+    document.getElementById('timerNumber').textContent = state.timeRemaining;
+
+    // Progress ring
+    const circumference = 2 * Math.PI * 36;
+    const offset = circumference * (1 - state.timeRemaining / 30);
+    document.getElementById('timerProgress').style.strokeDashoffset = offset;
+
+    // Urgency
+    if (state.timeRemaining <= 5) {
+      document.getElementById('timerProgress').classList.add('urgent');
+    }
+
+    if (state.timeRemaining <= 0) {
+      clearInterval(state.timerInterval);
+      clearInterval(state.voteSimInterval);
+      showResults();
+    }
+  }, 1000);
+
+  // Simulated vote shifts
+  if (state.voteSimInterval) clearInterval(state.voteSimInterval);
+  state.voteSimInterval = setInterval(() => {
+    state.totalVotes += Math.floor(Math.random() * 80) + 20;
+    state.redPct = Math.max(35, Math.min(65, state.redPct + (Math.random() - 0.5) * 4));
+    updateVoteBar();
+  }, 800);
+}
+
+function castVote(color, event) {
+  if (state.timeRemaining <= 0) return;
+
+  state.currentVote = color;
+
+  // Haptic
+  if (navigator.vibrate) navigator.vibrate(50);
+
+  // Update button states
+  const redBtn = document.getElementById('voteRedBtn');
+  const blueBtn = document.getElementById('voteBlueBtn');
+  const voteScreen = document.getElementById('screen-vote');
+
+  if (color === 'red') {
+    redBtn.className = 'vote-btn red-btn selected';
+    blueBtn.className = 'vote-btn blue-btn dimmed';
+    voteScreen.className = 'screen active glow-red';
+    document.getElementById('yourVoteIndicator').textContent = 'YOUR VOTE: RED — KID DAVID';
+    document.getElementById('yourVoteIndicator').className = 'your-vote-indicator voted-red';
+    // Shift votes slightly toward red
+    state.redPct = Math.min(68, state.redPct + 2);
+  } else {
+    blueBtn.className = 'vote-btn blue-btn selected';
+    redBtn.className = 'vote-btn red-btn dimmed';
+    voteScreen.className = 'screen active glow-blue';
+    document.getElementById('yourVoteIndicator').textContent = 'YOUR VOTE: BLUE — LOGISTX';
+    document.getElementById('yourVoteIndicator').className = 'your-vote-indicator voted-blue';
+    state.redPct = Math.max(32, state.redPct - 2);
+  }
+
+  updateVoteBar();
+
+  // Ripple effect
+  const btn = color === 'red' ? redBtn : blueBtn;
+  const rect = btn.getBoundingClientRect();
+  const ripple = document.createElement('div');
+  ripple.className = 'vote-ripple';
+  ripple.style.width = '100px';
+  ripple.style.height = '100px';
+  ripple.style.left = (event.clientX - rect.left - 50) + 'px';
+  ripple.style.top = (event.clientY - rect.top - 50) + 'px';
+  ripple.style.background = color === 'red'
+    ? 'rgba(255,22,84,0.3)'
+    : 'rgba(58,95,207,0.3)';
+  btn.appendChild(ripple);
+  setTimeout(() => ripple.remove(), 600);
+}
+
+function updateVoteBar() {
+  const red = Math.round(state.redPct);
+  const blue = 100 - red;
+  document.getElementById('redPct').textContent = red + '%';
+  document.getElementById('bluePct').textContent = blue + '%';
+  document.getElementById('voteBarFill').style.width = red + '%';
+  document.getElementById('voteCount').textContent =
+    state.totalVotes.toLocaleString() + ' votes cast';
+}
+
+// ===== RESULTS =====
+function showResults() {
+  showScreen('screen-results');
+
+  document.getElementById('countingText').style.display = 'block';
+  document.getElementById('resultCard').style.display = 'none';
+
+  setTimeout(() => {
+    document.getElementById('countingText').style.display = 'none';
+    document.getElementById('resultCard').style.display = 'flex';
+
+    const finalRed = Math.round(state.redPct);
+    const finalBlue = 100 - finalRed;
+    const winnerIsRed = finalRed > finalBlue;
+
+    document.getElementById('resultRedPct').textContent = finalRed + '%';
+    document.getElementById('resultBluePct').textContent = finalBlue + '%';
+
+    // Animate bars
+    setTimeout(() => {
+      document.getElementById('resultRedBar').style.width = finalRed + '%';
+      document.getElementById('resultBlueBar').style.width = finalBlue + '%';
+    }, 100);
+
+    // Winner name
+    const winnerName = winnerIsRed ? 'KID DAVID' : 'LOGISTX';
+    const winnerColor = winnerIsRed ? 'var(--rb-red-light)' : 'var(--rb-blue-light)';
+    document.getElementById('resultWinnerName').textContent = winnerName;
+    document.getElementById('resultWinnerName').style.color = winnerColor;
+
+    // Your pick
+    const yourPickEl = document.getElementById('resultYourPick');
+    const streakArea = document.getElementById('streakArea');
+    const correct = state.currentVote === (winnerIsRed ? 'red' : 'blue');
+
+    if (state.currentVote) {
+      if (correct) {
+        yourPickEl.innerHTML = '<span class="pick-correct">&#10003; YOUR PICK WAS CORRECT</span>';
+        state.streak++;
+        state.correctPicks++;
+        streakArea.innerHTML = `<div class="streak-badge">&#128293; STREAK: ${state.streak}</div>`;
+        spawnConfetti(winnerIsRed ? 'red' : 'blue');
+      } else {
+        yourPickEl.innerHTML = '<span class="pick-wrong">&#10007; YOUR PICK WAS WRONG</span>';
+        state.streak = 0;
+        streakArea.innerHTML = '';
+        document.getElementById('phoneFrame').classList.add('shake');
+        setTimeout(() => document.getElementById('phoneFrame').classList.remove('shake'), 300);
+      }
+    } else {
+      yourPickEl.innerHTML = '<span style="color: var(--text-tertiary);">YOU DIDN\'T VOTE</span>';
+      streakArea.innerHTML = '';
+    }
+  }, 2000);
+}
+
+function showTie() {
+  document.getElementById('tieOverlay').style.display = 'flex';
+}
+
+// ===== CONFETTI =====
+function spawnConfetti(winnerColor) {
+  const container = document.getElementById('confettiContainer');
+  container.innerHTML = '';
+  const colors = winnerColor === 'red'
+    ? ['#DB0A40', '#FF1654', '#FFCC00', '#FF6B8A', '#FFE066']
+    : ['#223971', '#3A5FCF', '#FFCC00', '#6B8AFF', '#FFE066'];
+
+  for (let i = 0; i < 60; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = Math.random() * 100 + '%';
+    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.animationDuration = (Math.random() * 1.5 + 1) + 's';
+    piece.style.animationDelay = Math.random() * 0.5 + 's';
+    piece.style.width = (Math.random() * 8 + 4) + 'px';
+    piece.style.height = (Math.random() * 8 + 4) + 'px';
+    piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    container.appendChild(piece);
+  }
+
+  setTimeout(() => container.innerHTML = '', 3000);
+}
+
+// ===== BRACKET RENDERING =====
+function renderBracket() {
+  const grid = document.getElementById('bracketGrid');
+  grid.innerHTML = '';
+
+  for (const [roundName, matches] of Object.entries(bracketData)) {
+    const roundDiv = document.createElement('div');
+    roundDiv.className = 'bracket-round';
+    roundDiv.innerHTML = `<div class="bracket-round-label">${roundName}</div>`;
+
+    matches.forEach(match => {
+      const matchDiv = document.createElement('div');
+      matchDiv.className = 'bracket-matchup' + (match.active ? ' active-match' : '');
+
+      const isTBD = match.red === 'TBD';
+
+      const redClass = match.winner === 'red' ? 'winner' : match.winner === 'blue' ? 'loser' : (isTBD ? 'tbd' : '');
+      const blueClass = match.winner === 'blue' ? 'winner' : match.winner === 'red' ? 'loser' : (isTBD ? 'tbd' : '');
+
+      matchDiv.innerHTML = `
+        <div class="bracket-fighter ${redClass}">
+          <div class="bracket-color-dot red"></div>
+          <span>${match.red}</span>
+        </div>
+        <div class="bracket-fighter ${blueClass}">
+          <div class="bracket-color-dot blue"></div>
+          <span>${match.blue}</span>
+        </div>
+      `;
+
+      roundDiv.appendChild(matchDiv);
+    });
+
+    grid.appendChild(roundDiv);
+  }
+}
+
+// ===== PARTICLES =====
+function createParticles() {
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 20; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDuration = (Math.random() * 6 + 4) + 's';
+    p.style.animationDelay = Math.random() * 5 + 's';
+    const colors = ['rgba(219,10,64,0.3)', 'rgba(34,57,113,0.3)', 'rgba(255,204,0,0.2)', 'rgba(255,255,255,0.15)'];
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.width = (Math.random() * 4 + 2) + 'px';
+    p.style.height = p.style.width;
+    container.appendChild(p);
+  }
+}
+
+// ===== INIT =====
+createParticles();
+
+// Update status bar time
+function updateTime() {
+  const now = new Date();
+  const h = now.getHours();
+  const m = now.getMinutes().toString().padStart(2, '0');
+  document.querySelector('.status-bar .time').textContent = `${h}:${m}`;
+}
+updateTime();
+setInterval(updateTime, 60000);
+</script>
+
+</body>
+</html>
