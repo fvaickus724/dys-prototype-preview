@@ -218,6 +218,74 @@ html, body {
   border-bottom: 2px dashed rgba(0,0,0,0.25);
 }
 
+/* ===================== PHASE SWITCH (roadmap selector) ===================== */
+.phase-switch {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 6px 0 2px;
+}
+.phase-switch-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 9px 18px;
+  background: var(--bg-card);
+  border: 1px solid var(--separator);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  min-width: 152px;
+}
+.phase-switch-btn:hover { border-color: var(--text-tertiary); }
+.phase-switch-num {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  color: var(--text-secondary);
+}
+.phase-switch-date {
+  font-size: 10.5px;
+  letter-spacing: 0.3px;
+  color: var(--text-tertiary);
+  font-weight: 500;
+}
+.phase-switch-btn.active {
+  background: var(--rb-yellow);
+  border-color: var(--rb-yellow);
+  box-shadow: 0 4px 18px rgba(255,204,0,0.28);
+}
+.phase-switch-btn.active .phase-switch-num,
+.phase-switch-btn.active .phase-switch-date { color: #000; }
+.phase-switch-btn.active .phase-switch-num { font-weight: 700; }
+
+/* Phase context note under the selector */
+.phase-note {
+  max-width: 640px;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-tertiary);
+  margin: 12px auto 2px;
+}
+.phase-note strong { color: var(--rb-yellow); font-weight: 700; }
+
+/* Cumulative tab visibility: hide tabs introduced in a later phase than the active one */
+.mode-tabs[data-active-phase="1"] .mode-tab[data-phase="2"],
+.mode-tabs[data-active-phase="1"] .mode-tab[data-phase="3"],
+.mode-tabs[data-active-phase="2"] .mode-tab[data-phase="3"] { display: none; }
+
+/* Generic in-screen phase gating: hide elements that belong to a later phase */
+.page.phase-1 [data-phase-min="2"],
+.page.phase-1 [data-phase-min="3"],
+.page.phase-2 [data-phase-min="3"] { display: none !important; }
+.page.phase-2 [data-phase-max="1"],
+.page.phase-3 [data-phase-max="1"],
+.page.phase-3 [data-phase-max="2"] { display: none !important; }
+
 .brand-line {
   margin-top: 6px;
   font-family: var(--font-display);
@@ -8188,43 +8256,36 @@ html, body {
 <div class="page">
   <div class="page-header">
     <img class="brand-logo" src="../assets/DanceYourStyle.avif" alt="Red Bull Dance Your Style">
-    <div class="proto-toggle">
-      <button class="proto-toggle-line active" data-proto="full">Full Featured — Native iOS Prototype</button>
-      <button class="proto-toggle-line" data-proto="mvp">MVP — Native iOS Prototype</button>
+    <div class="phase-switch" id="phaseSwitch">
+      <button class="phase-switch-btn active" data-phase="1">
+        <span class="phase-switch-num">PHASE 1 — MVP</span>
+        <span class="phase-switch-date">Mar 1, 2027 · Event utility</span>
+      </button>
+      <button class="phase-switch-btn" data-phase="2">
+        <span class="phase-switch-num">PHASE 2 — VOTING</span>
+        <span class="phase-switch-date">Jun 1, 2027 · + Live voting</span>
+      </button>
+      <button class="phase-switch-btn" data-phase="3">
+        <span class="phase-switch-num">PHASE 3 — ENGAGEMENT</span>
+        <span class="phase-switch-date">Q3–Q4 2027 · + Content &amp; commerce</span>
+      </button>
     </div>
-
-    <div class="phase-tabs" id="phaseTabs">
-      <div class="phase-tabs-label">MVP ROLLOUT PHASES</div>
-      <div class="phase-tabs-row">
-        <div class="phase-tab">
-          <div class="phase-tab-num">Phase 1</div>
-          <div class="phase-tab-date">Jan 1, 2027</div>
-        </div>
-        <div class="phase-tab">
-          <div class="phase-tab-num">Phase 2</div>
-          <div class="phase-tab-date">Mar 1, 2027</div>
-        </div>
-        <div class="phase-tab">
-          <div class="phase-tab-num">Phase 3</div>
-          <div class="phase-tab-date">Jul 1, 2027</div>
-        </div>
-      </div>
-    </div>
+    <div class="phase-note" id="phaseNote"></div>
   </div>
 
   <!-- ========== MODE TABS ========== -->
-  <div class="mode-tabs">
-    <button class="mode-tab" data-mode="onboarding">Onboarding</button>
-    <button class="mode-tab" data-mode="event">Home</button>
-    <button class="mode-tab mode-tab-stacked" data-mode="livestream-voting">Live Voting<small>(Live Streamed)</small></button>
-    <button class="mode-tab mode-tab-stacked" data-mode="voting">Live Voting<small>(No Stream)</small></button>
-    <button class="mode-tab" data-mode="events">Events</button>
-    <button class="mode-tab" data-mode="dancer">Dancer Reg</button>
-    <button class="mode-tab" data-mode="dancers">Content Feed</button>
-    <button class="mode-tab" data-mode="profile">Profile &amp; Stats</button>
-    <button class="mode-tab" data-mode="tickets">Ticketing</button>
-    <button class="mode-tab" data-mode="shop">Shop</button>
-    <button class="mode-tab" data-mode="lockscreen">Notifications</button>
+  <div class="mode-tabs" data-active-phase="1">
+    <button class="mode-tab" data-mode="onboarding" data-phase="1">Onboarding</button>
+    <button class="mode-tab" data-mode="event" data-phase="1">Home</button>
+    <button class="mode-tab mode-tab-stacked" data-mode="livestream-voting" data-phase="2">Live Voting<small>(Live Streamed)</small></button>
+    <button class="mode-tab mode-tab-stacked" data-mode="voting" data-phase="2">Live Voting<small>(No Stream)</small></button>
+    <button class="mode-tab" data-mode="events" data-phase="1">Events</button>
+    <button class="mode-tab" data-mode="dancer" data-phase="1">Dancer Reg</button>
+    <button class="mode-tab" data-mode="dancers" data-phase="3">Content Feed</button>
+    <button class="mode-tab" data-mode="profile" data-phase="2">Profile &amp; Stats</button>
+    <button class="mode-tab" data-mode="tickets" data-phase="1">Ticketing</button>
+    <button class="mode-tab" data-mode="shop" data-phase="3">Shop</button>
+    <button class="mode-tab" data-mode="lockscreen" data-phase="1">Notifications</button>
   </div>
 
   <div class="mode-description" id="modeDescription">
@@ -8601,11 +8662,12 @@ html, body {
                 <div class="live-versus-style">BREAKING</div>
               </div>
             </div>
-            <button class="live-event-cta" onclick="goToStep('ls-performance')">Open Live Battle →</button>
+            <button class="live-event-cta" data-phase-max="1" onclick="goToStep('ls-performance')">Watch Livestream →</button>
+            <button class="live-event-cta" data-phase-min="2" onclick="goToStep('ls-performance')">Open Live Battle →</button>
           </div>
 
-          <!-- Stats -->
-          <div class="home-stats">
+          <!-- Stats (voting-driven — Phase 2+) -->
+          <div class="home-stats" data-phase-min="2">
             <div class="home-stat">
               <div class="home-stat-val">🔥 11</div>
               <div class="home-stat-label">Streak</div>
@@ -10437,7 +10499,7 @@ html, body {
       </div>
 
       <!-- SCREEN 20: LOCK SCREEN — VOTING -->
-      <div class="screen scr-lockscreen" id="scr-lock-voting" data-step="lock-voting" data-section="lockscreen">
+      <div class="screen scr-lockscreen" id="scr-lock-voting" data-step="lock-voting" data-section="lockscreen" data-phase-min="2">
         <div class="lock-clock-area">
           <div class="lock-date">Sunday, December 14</div>
           <div class="lock-time">9:42</div>
@@ -10475,7 +10537,7 @@ html, body {
       </div>
 
       <!-- SCREEN 21: LOCK SCREEN — VOTED -->
-      <div class="screen scr-lockscreen" id="scr-lock-voted" data-step="lock-voted" data-section="lockscreen">
+      <div class="screen scr-lockscreen" id="scr-lock-voted" data-step="lock-voted" data-section="lockscreen" data-phase-min="2">
         <div class="lock-clock-area">
           <div class="lock-date">Sunday, December 14</div>
           <div class="lock-time">9:42</div>
@@ -10524,7 +10586,7 @@ html, body {
       </div>
 
       <!-- SCREEN 23: DYNAMIC ISLAND — VOTING -->
-      <div class="screen" id="scr-di-voting" data-step="di-voting" data-section="lockscreen" style="background:url('../assets/youtube-livestream.png') center/cover, #000;">
+      <div class="screen" id="scr-di-voting" data-step="di-voting" data-section="lockscreen" data-phase-min="2" style="background:url('../assets/youtube-livestream.png') center/cover, #000;">
         <div class="di-container expanded">
           <div class="di-inner active di-expanded-content">
             <div class="di-row">
@@ -10984,6 +11046,15 @@ const modeDescriptions = {
   shop: 'Shop — native merchandise experience. Browse DYS-branded apparel and accessories, view a product, add to bag, checkout with Apple Pay, and see order confirmation. Inspired by redbullshopus.com and partner collections (Superdry x DYS, LSKD).'
 };
 
+// Active roadmap phase (1 = MVP, 2 = Voting, 3 = Engagement).
+// Drives which section tabs are visible and which in-screen elements/screens are gated.
+var activePhase = 1;
+var phaseNotes = {
+  1: '<strong>Phase 1 — MVP · Mar 1, 2027.</strong> The event utility — discovery, dancer registration, event detail, livestream access, live bracket, ticketing hand-off and push notifications. No digital voting yet.',
+  2: '<strong>Phase 2 · Jun 1, 2027.</strong> Everything in the MVP, plus real-time online voting — remote fans vote RED or BLUE, aggregated live with the in-venue crowd count.',
+  3: '<strong>Phase 3 · Q3–Q4 2027.</strong> Everything above, plus season-long engagement — content feed, dancer profiles, predictions, quizzes &amp; badges, and native commerce.'
+};
+
 document.querySelectorAll('.mode-tab').forEach(tab => {
   tab.addEventListener('click', () => {
     document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
@@ -11015,6 +11086,10 @@ function renderSection(section) {
   const screens = document.querySelectorAll(`[data-section~="${section}"]`);
 
   screens.forEach(screen => {
+    // Skip screens that belong to a later phase than the one currently selected
+    const screenMinPhase = Number(screen.dataset.phaseMin || 1);
+    if (screenMinPhase > activePhase) return;
+
     const stepId = screen.dataset.step;
     const stepInfo = journeySteps.find(s => s.id === stepId);
     const label = stepInfo ? stepInfo.name : stepId;
@@ -11444,32 +11519,50 @@ function renderBracket() {
 renderBracket();
 
 // ============================================================
-// PROTOTYPE MODE TOGGLE — Full Featured vs MVP placeholder
+// PHASE SWITCH — MVP (1) · Voting (2) · Engagement (3), cumulative
 // ============================================================
-document.querySelectorAll('.proto-toggle-line').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.proto-toggle-line').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    const proto = btn.dataset.proto;
-    const page = document.querySelector('.page');
-    if (proto === 'mvp') {
-      page.classList.add('mvp-mode');
-      // Force splash screen, switch to journey view if needed
-      document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
-      document.getElementById('journeyView').classList.remove('hide');
-      document.getElementById('sectionView').classList.remove('show');
-      goToStep('splash');
-    } else {
-      page.classList.remove('mvp-mode');
-      goToStep('home');
-    }
-  });
+function applyPhase(phase) {
+  activePhase = phase;
+
+  // Selector button state
+  document.querySelectorAll('.phase-switch-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.phase === String(phase)));
+
+  // Tab visibility (cumulative) via container attribute
+  document.querySelector('.mode-tabs').setAttribute('data-active-phase', phase);
+
+  // Page-level class drives in-screen element gating (data-phase-min / data-phase-max)
+  const page = document.querySelector('.page');
+  page.classList.remove('phase-1', 'phase-2', 'phase-3');
+  page.classList.add('phase-' + phase);
+
+  // Context note under the selector
+  const note = document.getElementById('phaseNote');
+  if (note) note.innerHTML = phaseNotes[phase];
+
+  // If the currently open section belongs to a now-hidden phase, fall back to Home
+  const activeTab = document.querySelector('.mode-tab.active');
+  if (activeTab && Number(activeTab.dataset.phase) > phase) {
+    document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+    const homeTab = document.querySelector('.mode-tab[data-mode="event"]');
+    if (homeTab) homeTab.classList.add('active');
+    switchMode('event');
+    document.getElementById('modeDescription').textContent = modeDescriptions.event;
+  } else if (document.getElementById('sectionView').classList.contains('show') && activeTab) {
+    // Re-render the open section so per-screen phase filtering re-applies
+    renderSection(activeTab.dataset.mode);
+  }
+}
+
+document.querySelectorAll('.phase-switch-btn').forEach(btn => {
+  btn.addEventListener('click', () => applyPhase(Number(btn.dataset.phase)));
 });
 
 // ============================================================
-// INIT — default to Live homepage on refresh
+// INIT — default to Phase 1 (MVP) + Live homepage on refresh
 // Full Journey + Onboarding still accessible via the mode tabs above and prev/next arrows
 // ============================================================
+applyPhase(1);
 goToStep('home');
 </script>
 
